@@ -1,0 +1,57 @@
+version: '3.8'
+
+services:
+  backend:
+    build: ./backend
+    container_name: fraud-detection-api
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=sqlite+aiosqlite:///./fraud_detection.db
+      - REDIS_URL=redis://redis:6379
+      - DEBUG=true
+      # Azure OpenAI (uncomment and configure)
+      # - AZURE_OPENAI_ENDPOINT=https://your-resource.openai.azure.com/
+      # - AZURE_OPENAI_API_KEY=your-api-key
+      # - AZURE_OPENAI_DEPLOYMENT=gpt-4
+      # Azure AI Search (uncomment and configure)
+      # - AZURE_SEARCH_ENDPOINT=https://your-search.search.windows.net
+      # - AZURE_SEARCH_API_KEY=your-search-key
+    volumes:
+      - backend_data:/app/data
+    depends_on:
+      - redis
+    networks:
+      - fraud-network
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    container_name: fraud-detection-ui
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+    networks:
+      - fraud-network
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: fraud-detection-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - fraud-network
+    restart: unless-stopped
+
+volumes:
+  backend_data:
+  redis_data:
+
+networks:
+  fraud-network:
+    driver: bridge
+
